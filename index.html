@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wi-Fi Voucher Login</title>
+  <style>
+    html {
+      box-sizing: border-box;
+    }
+    *, *:before, *:after {
+      box-sizing: inherit;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to right, #0077b6, #90e0ef);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    .container {
+      background: #ffffff;
+      padding: 3rem 2rem;
+      border-radius: 16px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      width: 100%;
+      max-width: 600px;
+      text-align: center;
+      animation: fadeIn 0.6s ease-in;
+    }
+
+    h2 {
+      color: #023e8a;
+      margin-bottom: 1.5rem;
+      font-size: 1.8rem;
+    }
+
+    input, button {
+      padding: 1.2rem;
+      font-size: 1.3rem;
+      width: 100%;
+      margin-top: 1.2rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    input:focus {
+      border-color: #0077b6;
+      outline: none;
+    }
+
+    button {
+      background-color: #0077b6;
+      color: white;
+      border: none;
+      transition: background-color 0.3s ease;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #023e8a;
+    }
+
+    #status {
+      margin-top: 1.5rem;
+      font-size: 1.1rem;
+      color: #d00000;
+    }
+
+    .success {
+      color: #007700 !important;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (max-width: 850px) {
+      body {
+        padding: 0;
+        background: #ffffff;
+        display: block;
+        height: auto;
+      }
+
+      .container {
+        width: 100vw;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 2.5rem 1.5rem;
+      }
+
+      h2 {
+        font-size: 2rem;
+      }
+
+      input, button {
+        font-size: 1.3rem;
+        padding: 1.2rem;
+        margin-top: 1.2rem;
+      }
+
+      #status {
+        font-size: 1.1rem;
+        margin-top: 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Wi-Fi Access</h2>
+    <input type="text" id="voucherCode" placeholder="Enter Voucher Code" />
+    <button id="loginBtn">Connect</button>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    function getParam(name) {
+      const url = new URL(window.location.href);
+      return url.searchParams.get(name) || "";
+    }
+
+    const apMac = getParam("apMac");
+    const clientMac = getParam("clientMac");
+    const gatewayMac = getParam("gatewayMac") || "00-00-00-00-00-00";
+    const ssidName = getParam("ssidName");
+    const radioId = getParam("radioId");
+    const originUrl = getParam("originUrl");
+    const vid = getParam("vid") || "1";
+
+    document.getElementById("loginBtn").addEventListener("click", function () {
+      const voucherCode = document.getElementById("voucherCode").value.trim();
+      const statusDiv = document.getElementById("status");
+      statusDiv.classList.remove("success");
+
+      if (!voucherCode) {
+        statusDiv.textContent = "Please enter a voucher code.";
+        return;
+      }
+
+      statusDiv.textContent = "Connecting...";
+
+      const submitData = {
+        authType: 3,
+        voucherCode,
+        clientMac,
+        apMac,
+        gatewayMac,
+        ssidName,
+        radioId,
+        originUrl,
+        vid
+      };
+
+      fetch("/portal/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(submitData)
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.errorCode === 0) {
+          statusDiv.classList.add("success");
+          if (data.result) {
+            statusDiv.textContent = "";
+            window.location.href = data.result;
+          } else {
+            statusDiv.textContent = "Login successful. You may now use the internet.";
+            // Optional redirect fallback:
+            // setTimeout(() => window.location.href = originUrl || "http://www.msftconnecttest.com/redirect", 3000);
+          }
+        } else {
+          statusDiv.textContent = "Authentication failed. Try again.";
+        }
+      })
+      .catch(() => {
+        statusDiv.textContent = "Network error. Please retry.";
+      });
+    });
+  </script>
+</body>
+</html>
