@@ -5,12 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wi-Fi Voucher Login</title>
   <style>
-    html {
-      box-sizing: border-box;
-    }
-    *, *:before, *:after {
-      box-sizing: inherit;
-    }
+    html { box-sizing: border-box; }
+    *, *:before, *:after { box-sizing: inherit; }
 
     body {
       margin: 0;
@@ -34,19 +30,104 @@
       animation: fadeIn 0.6s ease-in;
     }
 
+    .top-bar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .login-btn {
+      padding: 0.4rem 0.8rem;
+      font-size: 0.85rem;
+      background-color: #90e0ef;
+      color: #023e8a;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      width: 100px;
+    }
+
+    .login-btn:hover {
+      background-color: #0077b6;
+      color: white;
+    }
+
     h2 {
       color: #023e8a;
       margin-bottom: 1.5rem;
       font-size: 1.5rem;
     }
 
-    input, button {
+    .gcash-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .qr-image {
+      max-width: 200px;
+      width: 100%;
+      margin-bottom: 0.5rem;
+      border-radius: 8px;
+    }
+
+    .gcash-info {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.1rem;
+    }
+
+    .copy-icon {
+      cursor: pointer;
+      font-size: 1.1rem;
+      color: #0077b6;
+    }
+
+    .copy-icon:hover {
+      color: #023e8a;
+    }
+
+    .ref-section {
+      display: flex;
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+      justify-content: center;
+    }
+
+    #gcashRef {
+      flex: 1;
       padding: 1rem;
       font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    #refSubmitBtn {
+      padding: 0.8rem;
+      font-size: 1rem;
+      background-color: #0077b6;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100px;
+    }
+
+    #refSubmitBtn:hover {
+      background-color: #023e8a;
+    }
+
+    input, button {
       width: 100%;
       margin-top: 1rem;
       border-radius: 8px;
       border: 1px solid #ccc;
+    }
+
+    input {
+      padding: 1rem;
+      font-size: 1rem;
     }
 
     input:focus {
@@ -55,10 +136,11 @@
     }
 
     button {
+      padding: 1rem;
+      font-size: 1rem;
       background-color: #0077b6;
       color: white;
       border: none;
-      transition: background-color 0.3s ease;
       cursor: pointer;
     }
 
@@ -88,45 +170,258 @@
         display: block;
         height: auto;
       }
-
       .container {
         width: 100vw;
         border-radius: 0;
         box-shadow: none;
         padding: 2.5rem 1.5rem;
       }
-
-      h2 {
-        font-size: 2rem;
-      }
-
+      h2 { font-size: 2rem; }
       input, button {
         font-size: 1.3rem;
         padding: 1.2rem;
         margin-top: 1.2rem;
       }
-
-      #status {
-        font-size: 1.1rem;
-        margin-top: 1.2rem;
+      .gcash-info {
+        flex-direction: column;
+        gap: 0.3rem;
       }
     }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.4);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+    }
+
+    .modal-box {
+      position: relative;
+      background: white;
+      padding: 2rem;
+      border-radius: 10px;
+      max-width: 400px;
+      width: 90%;
+      text-align: center;
+    }
+
+    .modal-box input {
+      margin-top: 0.5rem;
+      width: 100%;
+      padding: 0.8rem;
+      font-size: 1rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+
+    .modal-box button {
+      margin-top: 1rem;
+      padding: 0.8rem;
+      width: 100%;
+      background-color: #0077b6;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .modal-box button:hover {
+      background-color: #023e8a;
+    }
+
+    .modal-link-row {
+      text-align: right;
+      margin-top: 0.5rem;
+      margin-bottom: 0;
+    }
+
+    .button-link {
+      color: #0077b6;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .button-link:hover {
+      color: #023e8a;
+    }
+
+    .error-msg {
+      color: red;
+      font-size: 0.85em;
+      margin-top: 4px;
+    }
+
+    #modalCloseBtn {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #0077b6;
+    }
+
+    #modalCloseBtn:hover {
+      color: #023e8a;
+    }
+
+    .gcash-btn {
+  background-color: #0077b6;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 0.8rem 1.2rem;
+  font-size: 1.1rem;
+  cursor: pointer;
+  margin-bottom: 1rem;
+  width: 100%;
+}
+
+.gcash-btn:hover {
+  background-color: #023e8a;
+}
+
+.steps-pricing {
+  display: flex;
+  gap: 2rem;
+}
+
+.steps-col, .pricing-col {
+  flex: 1;
+}
+
+.steps-title {
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin-bottom: 0.4rem;
+  color: #023e8a;
+}
+
+.steps-list, .pricing-list {
+  padding-left: 1.2rem;
+  margin-top: 0;
+}
+
+.steps-list li, .pricing-list li {
+  margin-bottom: 0.3rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+  .steps-pricing {
+    flex-direction: column;
+  }
+}
+
+
   </style>
 </head>
 <body>
   <div class="container">
-    <h2>Wi-Fi Access</h2>
+    <div class="top-bar">
+      <button id="loginToggle" class="login-btn">Login</button>
+      <button id="logoutToggle" class="login-btn" style="display: none;">Logout</button>
+    </div>
+
+    <h2>Easy-Wifi</h2>
+
+    <div class="gcash-section">
+      <img src="https://wifi.learningbooth.site/assets/gcash-qr-DOORh8-N.png" alt="GCash QR Code" class="qr-image" />
+      
+      <button id="openGcashBtn" class="gcash-btn">
+        Open GCash App
+      </button>
+      
+      <div class="gcash-info">
+        <span id="gcash-number">09177716596</span>
+        <span class="copy-icon" onclick="copyGCash()">📋</span>
+      </div>
+
+      <!-- Two Columns for Steps and Pricing -->
+      <div style="display: flex; gap: 20px;">
+        <!-- Steps -->
+        <div style="flex: 1; text-align: justify;">
+          <h3>Steps to Pay</h3>
+          <ol>
+            <li>Open the GCash app on your phone.</li>
+            <li>Pay selected amount to the number above .</li>
+            <li>Confirm the payment and take note for the reference number.</li>
+            <li>Enter the reference number below and click the "Submit Reference" button.</li>
+            <li>Wait then once apporoved a Voucher code  will be provided, click connect.</li>
+          </ol>
+        </div>
+
+        <!-- Pricing -->
+        <div style="flex: 1; text-align: justify;">
+          <h3>Pricing</h3>
+          <ul>
+            <li>₱&nbsp;&nbsp;10  — 1 Day Access</li>
+            <li>₱&nbsp;&nbsp;25  — 3 Days Access</li>
+            <li>₱&nbsp;&nbsp;50  — 7 Days Access</li>
+            <li>₱ 250 — 30 Days Access</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="ref-section">
+      <input type="text" id="gcashRef" placeholder="GCash Reference Number" />
+      <button id="refSubmitBtn">Submit</button>
+    </div>
+
     <input type="text" id="voucherCode" placeholder="Enter Voucher Code" />
     <button id="loginBtn">Connect</button>
     <div id="status"></div>
   </div>
 
+  <div id="loginModal" class="modal-overlay">
+    <div class="modal-box">
+      <span id="modalCloseBtn">×</span>
+      <div id="loginTab">
+        <h3>Admin Login</h3>
+        <input type="text" placeholder="Username" id="adminUser" />
+        <input type="password" placeholder="Password" id="adminPass" />
+        <p class="modal-link-row">
+          <a href="#" onclick="showTab('register')" class="button-link">Register</a>
+        </p>
+        <button onclick="submitLogin()">Login</button>
+      </div>
+
+      <div id="registerTab" style="display: none;">
+        <h3>Register</h3>
+        <input type="text" placeholder="Mobile" id="newMobile" />
+        <div id="errorMobile" class="error-msg"></div>
+
+        <input type="text" placeholder="Username" id="newUser" />
+        <div id="errorUser" class="error-msg"></div>
+
+        <input type="password" placeholder="Password" id="newPass" />
+        <div id="errorPass" class="error-msg"></div>
+
+        <p class="modal-link-row">
+          <a href="#" onclick="showTab('login')" class="button-link">Back to Login</a>
+        </p>
+        <button onclick="submitUserRegister()">Register</button>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script>
     function getParam(name) {
       const url = new URL(window.location.href);
       return url.searchParams.get(name) || "";
     }
 
+    // const BASE_API = "https://wifi.learningbooth.site/api";
+    const BASE_API = "http://localhost:5000/api";
     const apMac = getParam("apMac");
     const clientMac = getParam("clientMac");
     const gatewayMac = getParam("gatewayMac") || "00-00-00-00-00-00";
@@ -134,6 +429,59 @@
     const radioId = getParam("radioId");
     const originUrl = getParam("originUrl");
     const vid = getParam("vid") || "1";
+
+    function copyGCash() {
+      const number = document.getElementById("gcash-number").textContent;
+      navigator.clipboard.writeText(number)
+        .then(() => alert("GCash number copied!"))
+        .catch(() => alert("Unable to copy number."));
+    }
+
+    document.getElementById("refSubmitBtn").addEventListener("click", async function () {
+      const refNumber = document.getElementById("gcashRef").value.trim();
+
+      if (!refNumber) {
+        alert("Please enter your GCash reference number.");
+        return;
+      }
+
+      try {
+        const response = await fetch(`${BASE_API}/voucher/`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ payment_refno: refNumber })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          alert(result.error || "Failed to submit voucher.");
+          return;
+        }
+
+        if (result.voucher_code) {
+          document.getElementById("voucherCode").value = result.voucher_code;
+          alert("Voucher already approved. Auto-filled.");
+        } else {
+          alert("Voucher submitted for approval.");
+        }
+
+        console.log("Submitted GCash Reference Number:", refNumber);
+
+        // 👉 socket move: tell server this user should now be in their refNumber room
+        socket.emit("voucher:submit", refNumber);
+
+        // optional: remember ref number so reconnect puts them back
+        localStorage.setItem("gcashRef", refNumber);
+
+      } catch (error) {
+        console.error("Submission error:", error);
+        alert("An error occurred while submitting your voucher.");
+      }
+    });
+
 
     document.getElementById("loginBtn").addEventListener("click", function () {
       const voucherCode = document.getElementById("voucherCode").value.trim();
@@ -173,8 +521,6 @@
             window.location.href = data.result;
           } else {
             statusDiv.textContent = "Login successful. You may now use the internet.";
-            // Optional redirect fallback:
-            // setTimeout(() => window.location.href = originUrl || "http://www.msftconnecttest.com/redirect", 3000);
           }
         } else {
           statusDiv.textContent = "Authentication failed. Try again.";
@@ -184,6 +530,203 @@
         statusDiv.textContent = "Network error. Please retry.";
       });
     });
+
+    document.getElementById("loginToggle").addEventListener("click", function () {
+      document.getElementById("loginModal").style.display = "flex";
+    });
+
+    document.getElementById("modalCloseBtn").addEventListener("click", function () {
+      document.getElementById("loginModal").style.display = "none";
+    });
+
+    document.getElementById("logoutToggle").addEventListener("click", function () {
+      localStorage.removeItem("authToken");
+      localStorage.removeItem("userData");
+      alert("Logged out.");
+      location.reload();
+    });
+
+    function showTab(tab) {
+      document.getElementById("loginTab").style.display = tab === "login" ? "block" : "none";
+      document.getElementById("registerTab").style.display = tab === "register" ? "block" : "none";
+    }
+
+    function toggleAuthButtons() {
+      const token = localStorage.getItem("authToken");
+      const loginBtn = document.getElementById("loginToggle");
+      const logoutBtn = document.getElementById("logoutToggle");
+
+      if (token) {
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "inline-block";
+      } else {
+        loginBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", toggleAuthButtons);
+
+    function submitLogin() {
+      const username = document.getElementById("adminUser").value.trim();
+      const password = document.getElementById("adminPass").value.trim();
+
+      if (!username || !password) {
+        alert("Please enter both username and password.");
+        return;
+      }
+
+      fetch(`${BASE_API}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.token) {
+          localStorage.setItem("authToken", data.token);
+          localStorage.setItem("userData", JSON.stringify(data.user));
+          alert("Login successful!");
+          document.getElementById("loginModal").style.display = "none";
+          toggleAuthButtons();
+        } else {
+          alert(data.error || "Login failed.");
+        }
+      })
+      .catch(() => {
+        alert("Network error. Please try again.");
+      });
+    }
+
+    function submitUserRegister() {
+      const mobile = document.getElementById("newMobile").value.trim();
+      const user = document.getElementById("newUser").value.trim();
+      const pass = document.getElementById("newPass").value.trim();
+
+      const errorMobile = document.getElementById("errorMobile");
+      const errorUser = document.getElementById("errorUser");
+      const errorPass = document.getElementById("errorPass");
+
+      errorMobile.innerText = "";
+      errorUser.innerText = "";
+      errorPass.innerText = "";
+
+      let hasEmpty = false;
+      if (!mobile) {
+        errorMobile.innerText = "Mobile is required.";
+        hasEmpty = true;
+      }
+      if (!user) {
+        errorUser.innerText = "Username is required.";
+        hasEmpty = true;
+      }
+      if (!pass) {
+        errorPass.innerText = "Password is required.";
+        hasEmpty = true;
+      }
+      if (hasEmpty) return;
+
+      fetch(`${BASE_API}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile, username: user, password: pass })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.errors) {
+          data.errors.forEach(err => {
+            if (err.path === "mobile") errorMobile.innerText = err.msg;
+            if (err.path === "username") errorUser.innerText = err.msg;
+            if (err.path === "password") errorPass.innerText = err.msg;
+          });
+        } else if (data.error) {
+          errorMobile.innerText = data.error;
+        } else if (data.message) {
+          alert(data.message);
+          showTab("login");
+        } else {
+          alert("Unexpected response. Please try again.");
+        }
+      })
+      .catch(() => {
+        alert("Network error during registration.");
+      });
+    }
+
+    document.getElementById('openGcashBtn').addEventListener('click', () => {
+      copyGCash();
+      const gcashUrl = "gcash://com.mynt.gcash/app";
+      const fallbackUrl = "https://play.google.com/store/apps/details?id=com.globe.gcash.android"; 
+      window.location.href = gcashUrl;
+      setTimeout(() => {
+        window.location.href = fallbackUrl;
+      }, 2000); // 2 sec fallback
+    });
+
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", () => {
+        localStorage.removeItem("authToken");
+        localStorage.removeItem("userData");
+        alert("Logged out.");
+        location.reload();
+      });
+    }
+
+    const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+
+    const socket = io(isLocal ? "http://localhost:5000" : "https://wifi.learningbooth.site", {
+      transports: ["websocket"], // avoids long-polling issues
+    });
+
+    socket.on("connect", () => {
+      console.log("✅ Connected to socket server:", socket.id);
+
+      const savedRef = localStorage.getItem("gcashRef");
+      if (savedRef) {
+        socket.emit("voucher:submit", savedRef); // rejoin their room
+      } else {
+        socket.emit("voucher:submit", "norefcode"); // default room
+      }
+    });
+
+    socket.on("voucher:update", (data) => {
+      console.log("Voucher update received:", data);
+
+      if (data.type === "approved" && data.voucher_code) {
+        document.getElementById("voucherCode").value = data.voucher_code;
+        const statusEl = document.getElementById("status");
+        statusEl.classList.add("success");
+
+        let countdown = 5;
+        statusEl.textContent = `Voucher approved! Connecting in ${countdown} seconds...`;
+
+        const interval = setInterval(() => {
+          countdown--;
+          if (countdown > 0) {
+            statusEl.textContent = `Voucher approved! Connecting in ${countdown} seconds...`;
+          } else {
+            clearInterval(interval);
+            statusEl.textContent = "Connecting now...";
+            const btn = document.getElementById("loginBtn");
+            if (btn) btn.click();
+          }
+        }, 1000);
+
+        alert("Your voucher has been approved!");
+      }
+    });
+
+    // 🔑 when user enters a reference code
+    function submitRefCode() {
+      const refCode = document.getElementById("refcodeInput").value.trim();
+      if (refCode) {
+        socket.emit("voucher:submit", refCode); // move user to refCode room
+        console.log("✅ Ref code submitted:", refCode);
+      }
+    }
+
   </script>
+  
 </body>
 </html>
