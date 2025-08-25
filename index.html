@@ -420,8 +420,9 @@
       return url.searchParams.get(name) || "";
     }
 
-    // const BASE_API = "https://wifi.learningbooth.site/api";
-    const BASE_API = "http://localhost:5000/api";
+    const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+
+    const BASE_API = "https://wifi.learningbooth.site/api";
     const apMac = getParam("apMac");
     const clientMac = getParam("clientMac");
     const gatewayMac = getParam("gatewayMac") || "00-00-00-00-00-00";
@@ -673,7 +674,7 @@
       });
     }
 
-    const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    // const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
 
     const socket = io(isLocal ? "http://localhost:5000" : "https://wifi.learningbooth.site", {
       transports: ["websocket"], // avoids long-polling issues
@@ -715,8 +716,16 @@
 
         alert("Your voucher has been approved!");
       }
-    });
 
+      // 🚫 Handle rejected
+      if (data.type === "rejected") {
+        const statusEl = document.getElementById("status");
+        statusEl.classList.remove("success");
+        statusEl.classList.add("error");
+        statusEl.textContent = "❌ Voucher was rejected. Please try again or contact support.";
+        alert("Sorry, your voucher has been rejected.");
+      }
+    });
     // 🔑 when user enters a reference code
     function submitRefCode() {
       const refCode = document.getElementById("refcodeInput").value.trim();
