@@ -13,13 +13,17 @@
       padding: 0;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       background: linear-gradient(to right, #0077b6, #90e0ef);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
+
+      /* remove flex lock */
+      display: block;
+      min-height: 100vh;
+
+      /* enable scrolling */
+      overflow-y: auto;
     }
 
     .container {
+      margin: 2rem auto; /* centers horizontally */
       background: #ffffff;
       padding: 3rem 2rem;
       border-radius: 16px;
@@ -34,7 +38,7 @@
       display: flex;
       justify-content: flex-end;
       gap: 0.5rem;
-      margin-bottom: 1rem;
+      margin-top: -2rem;
     }
 
     .login-btn {
@@ -55,18 +59,17 @@
 
     h2 {
       color: #023e8a;
-      margin-bottom: 1.5rem;
+      margin: .5rem;
       font-size: 1.5rem;
     }
 
-    .gcash-section {
+    /* .gcash-section {
       margin-bottom: 1.5rem;
-    }
+    } */
 
     .qr-image {
       max-width: 200px;
       width: 100%;
-      margin-bottom: 0.5rem;
       border-radius: 8px;
     }
 
@@ -91,7 +94,6 @@
     .ref-section {
       display: flex;
       gap: 0.8rem;
-      margin-bottom: 1rem;
       justify-content: center;
     }
 
@@ -149,7 +151,7 @@
     }
 
     #status {
-      margin-top: 1.5rem;
+      /* margin-top: 1.5rem; */
       font-size: 1.1rem;
       color: #d00000;
     }
@@ -272,53 +274,52 @@
     }
 
     .gcash-btn {
-  background-color: #0077b6;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  padding: 0.8rem 1.2rem;
-  font-size: 1.1rem;
-  cursor: pointer;
-  margin-bottom: 1rem;
-  width: 100%;
-}
+      background-color: #0077b6;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      margin-bottom: 1rem;
+      width: 100%;
+    }
 
-.gcash-btn:hover {
-  background-color: #023e8a;
-}
+    .gcash-btn:hover {
+      background-color: #023e8a;
+    }
 
-.steps-pricing {
-  display: flex;
-  gap: 2rem;
-}
+    .steps-pricing {
+      display: flex;
+      gap: 2rem;
+    }
 
-.steps-col, .pricing-col {
-  flex: 1;
-}
+    .steps-col, .pricing-col {
+      flex: 1;
+    }
 
-.steps-title {
-  font-size: 1.1rem;
-  font-weight: bold;
-  margin-bottom: 0.4rem;
-  color: #023e8a;
-}
+    .steps-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      margin-bottom: 0.4rem;
+      color: #023e8a;
+    }
 
-.steps-list, .pricing-list {
-  padding-left: 1.2rem;
-  margin-top: 0;
-}
+    .steps-list, .pricing-list {
+      padding-left: 1.2rem;
+      margin-top: 0;
+    }
 
-.steps-list li, .pricing-list li {
-  margin-bottom: 0.3rem;
-  font-size: 0.95rem;
-  line-height: 1.4;
-}
+    .steps-list li, .pricing-list li {
+      margin-bottom: 0.3rem;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
 
-@media (max-width: 768px) {
-  .steps-pricing {
-    flex-direction: column;
-  }
-}
+    @media (max-width: 768px) {
+      .steps-pricing {
+        flex-direction: column;
+      }
+    }
 
 
   </style>
@@ -654,15 +655,45 @@
       });
     }
 
+    // document.getElementById('openGcashBtn').addEventListener('click', () => {
+    //   copyGCash();
+    //   const gcashUrl = "gcash://com.mynt.gcash/app";
+    //   const fallbackUrl = "https://play.google.com/store/apps/details?id=com.globe.gcash.android"; 
+    //   window.location.href = gcashUrl;
+    //   setTimeout(() => {
+    //     window.location.href = fallbackUrl;
+    //   }, 2000); // 2 sec fallback
+    // });
+
     document.getElementById('openGcashBtn').addEventListener('click', () => {
       copyGCash();
-      const gcashUrl = "gcash://com.mynt.gcash/app";
-      const fallbackUrl = "https://play.google.com/store/apps/details?id=com.globe.gcash.android"; 
+      const gcashNumber = "09177716596"; // your gcash number
+      const amount = 100; // optional
+      //const gcashUrl = "gcash://com.mynt.gcash/app";
+      const gcashUrl = `gcash://com.mynt.gcash/app?phone=${gcashNumber}&amount=${amount}`;
+      const fallbackUrl = `https://play.google.com/store/apps/details?id=com.globe.gcash.android`; 
+
       window.location.href = gcashUrl;
       setTimeout(() => {
         window.location.href = fallbackUrl;
       }, 2000); // 2 sec fallback
     });
+
+    // document.getElementById("openGcash").addEventListener("click", () => {
+    //   const gcashNumber = "09171234567"; // your gcash number
+    //   const amount = 100; // optional
+    //   const gcashLink = `gcash://pay?phone=${gcashNumber}&amount=${amount}`;
+
+    //   // Try to open GCash app
+    //   window.location.href = gcashLink;
+
+    //   // Fallback: Show QR code if GCash app doesn’t open
+    //   setTimeout(() => {
+    //     alert("If GCash app didn’t open, please scan the QR code manually.");
+    //     window.location.href = "/path-to-your-qr.png";
+    //   }, 2000);
+    // });
+
 
     const logoutBtn = document.getElementById("logoutBtn");
     if (logoutBtn) {
