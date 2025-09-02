@@ -373,7 +373,7 @@
     <h2>Gcash-Wifi</h2>
 
     <div class="gcash-section">
-      <img src="https://wifi.learningbooth.site/assets/gcash-qr-DOORh8-N.png" alt="GCash QR Code" class="qr-image" />
+      <img src="https://wifi.learningbooth.site/gcash-qr.png" alt="GCash QR Code" class="qr-image" id="gcashQR"/>
       
       <div class="gcash-btn-container">
         <button id="downloadQRBtn" class="gcash-btn">
@@ -738,17 +738,16 @@
     // });
 
     document.getElementById('openGcashBtn').addEventListener('click', () => {
-      copyGCash();
       const gcashNumber = "09213540305"; // your gcash number
       const amount = 100; // optional
       //const gcashUrl = "gcash://com.mynt.gcash/app";
       const gcashUrl = `gcash://com.mynt.gcash/app?phone=${gcashNumber}&amount=${amount}`;
-      const fallbackUrl = `https://play.google.com/store/apps/details?id=com.globe.gcash.android`; 
+      //const fallbackUrl = `https://play.google.com/store/apps/details?id=com.globe.gcash.android`; 
 
       window.location.href = gcashUrl;
-      setTimeout(() => {
-        window.location.href = fallbackUrl;
-      }, 2000); // 2 sec fallback
+      // setTimeout(() => {
+      //   window.location.href = fallbackUrl;
+      // }, 2000); // 2 sec fallback
     });
 
     // document.getElementById("openGcash").addEventListener("click", () => {
@@ -839,28 +838,18 @@
     }
 
     document.getElementById("downloadQRBtn").addEventListener("click", async () => {
-      const qrImg = document.getElementById("gcashQR");
-      if (!qrImg) {
-        alert("QR code not found!");
-        return;
-      }
+      const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+      const BASE_URL = isLocal
+        ? "http://localhost:5000/"
+        : "https://wifi.learningbooth.site/";
 
       try {
-        const response = await fetch(qrImg.src, {mode: "no-cors"});
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "gcash-qr.png";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        window.URL.revokeObjectURL(url);
+        // Quickest reliable approach: open backend proxy in new tab
+        // The backend sends Content-Disposition: attachment, forcing download
+        window.open(`${BASE_URL}proxyQR/`, "_blank");
       } catch (err) {
-        alert("Unable to download QR. Please right-click and save instead.");
-        console.error(err);
+        console.error("QR download failed:", err);
+        alert("Unable to download QR. Please try again.");
       }
     });
 
