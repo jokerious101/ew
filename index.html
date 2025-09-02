@@ -361,7 +361,6 @@
       width: 100px;       /* fixed width like Submit */
       margin-top: 0;      /* remove extra top space */
     }
-
   </style>
 </head>
 <body>
@@ -374,8 +373,8 @@
     <h2>Gcash-Wifi</h2>
 
     <div class="gcash-section">
-      <img src="https://wifi.learningbooth.site/assets/gcash-qr-DOORh8-N.png" alt="GCash QR Code" class="qr-image" id="gcashQR"/>
-
+      <img src="https://wifi.learningbooth.site/assets/gcash-qr-DOORh8-N.png" alt="GCash QR Code" class="qr-image" />
+      
       <div class="gcash-btn-container">
         <button id="downloadQRBtn" class="gcash-btn">
           Download QR
@@ -385,7 +384,6 @@
           Pay With Gcash
         </button>
       </div>
-
       
       <div class="gcash-info">
         <span id="gcash-number">09213540305</span>
@@ -416,12 +414,12 @@
         <div style="flex: 1; text-align: justify;">
           <h3>Pricing</h3>
           <ol>
-          <ul style="margin-left: -50px;">
-            <li>₱&nbsp;10  — 1 Day unlimited Access</li>
-            <li>₱&nbsp;25  — 3 Days unlimited Access</li>
-            <li>₱&nbsp;65  — 7 Days unlimited Access</li>
-            <li>₱&nbsp;250 — 30 Days unlimited Access</li>
-          </ul>
+            <ul style="margin-left: -50px;">
+              <li>₱&nbsp;10  — 1 Day unlimited Access</li>
+              <li>₱&nbsp;25  — 3 Days unlimited Access</li>
+              <li>₱&nbsp;65  — 7 Days unlimited Access</li>
+              <li>₱&nbsp;250 — 30 Days unlimited Access</li>
+            </ul>
           </ol>
 
           <p style="margin: 5px; font-size: 12px; color: #555; text-align: center;">
@@ -441,14 +439,15 @@
       <input type="text" id="voucherCode" placeholder="Enter Voucher Code" />
       <button id="loginBtn">Connect</button>
     </div>
+
     <!-- <div class="ref-section">
       <input type="text" id="gcashRef" placeholder="GCash Payment Reference Number" />
       <button id="refSubmitBtn">Submit</button>
     </div>
 
     <input type="text" id="voucherCode" placeholder="Enter Voucher Code" />
-    <button id="loginBtn">Connect</button>
-    <div id="status"></div> -->
+    <button id="loginBtn">Connect</button> -->
+    <div id="status"></div>
   </div>
 
   <div id="loginModal" class="modal-overlay">
@@ -595,10 +594,10 @@
             statusDiv.textContent = "";
             window.location.href = data.result;
           } else {
-            statusDiv.textContent = "Voucer Accepted. You may now use the internet.";
+            statusDiv.textContent = "Payment Accepted. You may now use the internet.";
           }
         } else {
-          statusDiv.textContent = "Invalid Payment Referrence Number. Try again.";
+          statusDiv.textContent = "Authentication failed. Try again.";
         }
       })
       .catch(() => {
@@ -728,8 +727,18 @@
       });
     }
 
+    // document.getElementById('openGcashBtn').addEventListener('click', () => {
+    //   copyGCash();
+    //   const gcashUrl = "gcash://com.mynt.gcash/app";
+    //   const fallbackUrl = "https://play.google.com/store/apps/details?id=com.globe.gcash.android"; 
+    //   window.location.href = gcashUrl;
+    //   setTimeout(() => {
+    //     window.location.href = fallbackUrl;
+    //   }, 2000); // 2 sec fallback
+    // });
+
     document.getElementById('openGcashBtn').addEventListener('click', () => {
-      //copyGCash();
+      copyGCash();
       const gcashNumber = "09213540305"; // your gcash number
       const amount = 100; // optional
       //const gcashUrl = "gcash://com.mynt.gcash/app";
@@ -854,7 +863,6 @@
         console.error(err);
       }
     });
-
 
   </script>
   
