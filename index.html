@@ -321,6 +321,46 @@
       }
     }
 
+    .gcash-btn-container {
+      display: flex;
+      gap: 10px; /* space between buttons */
+      justify-content: center; /* center horizontally */
+      margin-top: -15px;
+    }
+
+    .gcash-btn {
+      /* background-color: #0077ff; */
+      color: white;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.2s;
+    }
+
+    .gcash-btn:hover {
+      background-color: #005fcc;
+    }
+
+    .voucher-section {
+      display: flex;
+      gap: 0.8rem;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .voucher-section input {
+      flex: 1;
+      width: auto;        /* override global 100% */
+      margin-top: 0;      /* remove extra top space */
+    }
+
+    .voucher-section button {
+      flex-shrink: 0;
+      width: 100px;       /* fixed width like Submit */
+      margin-top: 0;      /* remove extra top space */
+    }
 
   </style>
 </head>
@@ -331,17 +371,24 @@
       <button id="logoutToggle" class="login-btn" style="display: none;">Logout</button>
     </div>
 
-    <h2>Easy-Wifi</h2>
+    <h2>Gcash-Wifi</h2>
 
     <div class="gcash-section">
-      <img src="https://wifi.learningbooth.site/assets/gcash-qr-DOORh8-N.png" alt="GCash QR Code" class="qr-image" />
-      
-      <button id="openGcashBtn" class="gcash-btn">
-        Open GCash App
-      </button>
+      <img src="https://wifi.learningbooth.site/assets/gcash-qr-DOORh8-N.png" alt="GCash QR Code" class="qr-image" id="gcashQR"/>
+
+      <div class="gcash-btn-container">
+        <button id="downloadQRBtn" class="gcash-btn">
+          Download QR
+        </button>
+
+        <button id="openGcashBtn" class="gcash-btn">
+          Pay With Gcash
+        </button>
+      </div>
+
       
       <div class="gcash-info">
-        <span id="gcash-number">09177716596</span>
+        <span id="gcash-number">09213540305</span>
         <span class="copy-icon" onclick="copyGCash()">📋</span>
       </div>
 
@@ -349,38 +396,59 @@
       <div style="display: flex; gap: 20px;">
         <!-- Steps -->
         <div style="flex: 1; text-align: justify;">
-          <h3>Steps to Pay</h3>
+          <h3>Steps to Connect</h3>
           <ol>
-            <li>Open the GCash app on your phone.</li>
-            <li>Pay selected amount to the number above .</li>
-            <li>Confirm the payment and take note for the reference number.</li>
-            <li>Enter the reference number below and click the "Submit Reference" button.</li>
-            <li>Wait then once apporoved a Voucher code  will be provided, click connect.</li>
+            <ul style="margin-left: -50px;">
+              <li>Download the QR Code provided.</li>
+              <li>Open the GCash app → tap <b>Send</b> → choose <b>Upload</b> → upload the downloaded QR to pay.</li>
+              <li>Alternatively, you can <b>scan the QR</b> directly to pay.</li>
+              <li>After payment, copy the <b>Payment Reference Number</b> and paste it in the field below.</li>
+              <li>Wait for admin approval. Once approved, a <b>Voucher Code</b> will be sent and you’ll be connected to the internet.</li>
+            </ul>
           </ol>
+
+           <p style="margin: 5px; font-size: 12px; color: #555; text-align: center;">
+            ℹ️ If you already paid, just put the gcash reference number below.
+          </p>
         </div>
 
         <!-- Pricing -->
         <div style="flex: 1; text-align: justify;">
           <h3>Pricing</h3>
-          <ul>
-            <li>₱&nbsp;&nbsp;10  — 1 Day Access</li>
-            <li>₱&nbsp;&nbsp;25  — 3 Days Access</li>
-            <li>₱&nbsp;&nbsp;50  — 7 Days Access</li>
-            <li>₱ 250 — 30 Days Access</li>
+          <ol>
+          <ul style="margin-left: -50px;">
+            <li>₱&nbsp;10  — 1 Day unlimited Access</li>
+            <li>₱&nbsp;25  — 3 Days unlimited Access</li>
+            <li>₱&nbsp;65  — 7 Days unlimited Access</li>
+            <li>₱&nbsp;250 — 30 Days unlimited Access</li>
           </ul>
+          </ol>
+
+          <p style="margin: 5px; font-size: 12px; color: #555; text-align: center;">
+            ℹ️ If you re-enter the reference number and was approved, the voucher code will be sent.
+          </p>
+
         </div>
       </div>
     </div>
 
-
     <div class="ref-section">
-      <input type="text" id="gcashRef" placeholder="GCash Reference Number" />
+      <input type="text" id="gcashRef" placeholder="Payment Reference Number" />
+      <button id="refSubmitBtn">Submit</button>
+    </div>
+    <br/>
+    <div class="voucher-section">
+      <input type="text" id="voucherCode" placeholder="Enter Voucher Code" />
+      <button id="loginBtn">Connect</button>
+    </div>
+    <!-- <div class="ref-section">
+      <input type="text" id="gcashRef" placeholder="GCash Payment Reference Number" />
       <button id="refSubmitBtn">Submit</button>
     </div>
 
     <input type="text" id="voucherCode" placeholder="Enter Voucher Code" />
     <button id="loginBtn">Connect</button>
-    <div id="status"></div>
+    <div id="status"></div> -->
   </div>
 
   <div id="loginModal" class="modal-overlay">
@@ -421,9 +489,14 @@
       return url.searchParams.get(name) || "";
     }
 
-    const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    const isLocal =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
 
-    const BASE_API = "https://wifi.learningbooth.site/api";
+    const BASE_API = isLocal
+      ? "http://localhost:5000/api"
+      : "https://wifi.learningbooth.site/api";
+
     const apMac = getParam("apMac");
     const clientMac = getParam("clientMac");
     const gatewayMac = getParam("gatewayMac") || "00-00-00-00-00-00";
@@ -522,10 +595,10 @@
             statusDiv.textContent = "";
             window.location.href = data.result;
           } else {
-            statusDiv.textContent = "Login successful. You may now use the internet.";
+            statusDiv.textContent = "Voucer Accepted. You may now use the internet.";
           }
         } else {
-          statusDiv.textContent = "Authentication failed. Try again.";
+          statusDiv.textContent = "Invalid Payment Referrence Number. Try again.";
         }
       })
       .catch(() => {
@@ -655,19 +728,9 @@
       });
     }
 
-    // document.getElementById('openGcashBtn').addEventListener('click', () => {
-    //   copyGCash();
-    //   const gcashUrl = "gcash://com.mynt.gcash/app";
-    //   const fallbackUrl = "https://play.google.com/store/apps/details?id=com.globe.gcash.android"; 
-    //   window.location.href = gcashUrl;
-    //   setTimeout(() => {
-    //     window.location.href = fallbackUrl;
-    //   }, 2000); // 2 sec fallback
-    // });
-
     document.getElementById('openGcashBtn').addEventListener('click', () => {
-      copyGCash();
-      const gcashNumber = "09177716596"; // your gcash number
+      //copyGCash();
+      const gcashNumber = "09213540305"; // your gcash number
       const amount = 100; // optional
       //const gcashUrl = "gcash://com.mynt.gcash/app";
       const gcashUrl = `gcash://com.mynt.gcash/app?phone=${gcashNumber}&amount=${amount}`;
@@ -765,6 +828,33 @@
         console.log("✅ Ref code submitted:", refCode);
       }
     }
+
+    document.getElementById("downloadQRBtn").addEventListener("click", async () => {
+      const qrImg = document.getElementById("gcashQR");
+      if (!qrImg) {
+        alert("QR code not found!");
+        return;
+      }
+
+      try {
+        const response = await fetch(qrImg.src, {mode: "no-cors"});
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "gcash-qr.png";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        window.URL.revokeObjectURL(url);
+      } catch (err) {
+        alert("Unable to download QR. Please right-click and save instead.");
+        console.error(err);
+      }
+    });
+
 
   </script>
   
