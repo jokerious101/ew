@@ -361,6 +361,58 @@
       width: 100px;       /* fixed width like Submit */
       margin-top: 0;      /* remove extra top space */
     }
+
+
+  h2 {
+    color: #023e8a;
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+  }
+
+  .qr-image {
+    width: 200px;
+    height: 200px;
+    margin-bottom: 1rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+
+  select.amount-dropdown {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    font-size: 1rem;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  select.amount-dropdown:focus {
+    outline: none;
+    border-color: #0077b6;
+    box-shadow: 0 0 0 2px rgba(0,119,182,0.2);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* Optional responsive tweaks */
+  @media (max-width: 350px) {
+    .container {
+      padding: 1.5rem 1.5rem;
+    }
+    .qr-image {
+      width: 160px;
+      height: 160px;
+    }
+  }
+
+  @keyframes spin {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+  }
   </style>
 </head>
 <body>
@@ -373,7 +425,36 @@
     <h2>Gcash-Wifi</h2>
 
     <div class="gcash-section">
-      <img src="https://wifi.learningbooth.site/gcash-qr.png" alt="GCash QR Code" class="qr-image" id="gcashQR"/>
+      <select id="amountSelect" class="amount-dropdown">
+        <option value="10">₱10 — 1 Day</option>
+        <option value="25">₱25 — 3 Days</option>
+        <option value="65">₱65 — 7 Days</option>
+        <option value="250">₱250 — 30 Days</option>
+      </select>
+
+    </br></br>
+
+      <div style="position: relative; display: inline-block; height: 220px; width: 220px;">
+        <img
+          src=""
+          alt="GCash QR Code"
+          class="qr-image"
+          id="gcashQR"
+        />
+        <div id="qrLoader" style="
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #0077b6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        "></div>
+      </div>
       
       <div class="gcash-btn-container">
         <button id="downloadQRBtn" class="gcash-btn">
@@ -385,11 +466,6 @@
         </button>
       </div>
       
-      <div class="gcash-info">
-        <span id="gcash-number">09213540305</span>
-        <span class="copy-icon" onclick="copyGCash()">📋</span>
-      </div>
-
       <!-- Two Columns for Steps and Pricing -->
       <div style="display: flex; gap: 20px;">
         <!-- Steps -->
@@ -495,6 +571,72 @@
     const BASE_API = isLocal
       ? "http://localhost:5000/api"
       : "https://wifi.learningbooth.site/api";
+
+    const amountSelect = document.getElementById("amountSelect");
+    const qrImg = document.getElementById("gcashQR");
+
+    // Fetch QR from backend
+    async function fetchQRPH(amount) {
+      const loader = document.getElementById("qrLoader");
+      qrImg.src = "";
+      loader.style.display = "block";
+
+      try {
+        const res = await fetch(`${BASE_API}/paymongo/qrph`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount,
+            description: "WiFi Access"
+          }),
+        });
+
+        const data = await res.json();
+        loader.style.display = "none";
+
+        if (!res.ok) {
+          console.error(data);
+          alert(data.error || "Failed to generate QR");
+          return;
+        }
+
+        // ✅ QRPH FLOW (NORMAL)
+        if (data.qr_image) {
+          qrImg.src = data.qr_image;
+        }
+
+        // ✅ Redirect flow (fallback / future-proof)
+        if (data.redirect_url) {
+          window.location.href = data.redirect_url;
+          return;
+        }
+
+        window.currentVoucherCode = data.voucher_code;
+        window.currentPaymentId = data.payment_id;
+
+        console.log("Voucher:", data.voucher_code);
+        console.log("Payment ID:", data.payment_id);
+
+      } catch (err) {
+        loader.style.display = "none";
+        console.error("QR fetch error:", err);
+        alert("Error fetching QR. Please try again.");
+      }
+    }
+
+    // 🔥 Generate QR when amount is changed
+    amountSelect.addEventListener("change", (e) => {
+      const amount = Number(e.target.value);
+      if (!amount) return;
+
+      fetchQRPH(amount);
+    });
+
+    // ✅ Fetch default QR on load (default = first option)
+    window.addEventListener("DOMContentLoaded", () => {
+      const defaultAmount = Number(amountSelect.value);
+      if (defaultAmount) fetchQRPH(defaultAmount);
+    });
 
     const apMac = getParam("apMac");
     const clientMac = getParam("clientMac");
@@ -837,21 +979,36 @@
       }
     }
 
-    document.getElementById("downloadQRBtn").addEventListener("click", async () => {
-      const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-      const BASE_URL = isLocal
-        ? "http://localhost:5000/"
-        : "https://wifi.learningbooth.site/";
+    // document.getElementById("downloadQRBtn").addEventListener("click", async () => {
+    //   const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    //   const BASE_URL = isLocal
+    //     ? "http://localhost:5000/"
+    //     : "https://wifi.learningbooth.site/";
 
-      try {
-        // Quickest reliable approach: open backend proxy in new tab
-        // The backend sends Content-Disposition: attachment, forcing download
-        window.open(`${BASE_URL}proxyQR/`, "_blank");
-      } catch (err) {
-        console.error("QR download failed:", err);
-        alert("Unable to download QR. Please try again.");
+    //   try {
+    //     // Quickest reliable approach: open backend proxy in new tab
+    //     // The backend sends Content-Disposition: attachment, forcing download
+    //     window.open(`${BASE_URL}proxyQR/`, "_blank");
+    //   } catch (err) {
+    //     console.error("QR download failed:", err);
+    //     alert("Unable to download QR. Please try again.");
+    //   }
+    // });
+
+    document.getElementById("downloadQRBtn").addEventListener("click", () => {
+      if (!qrImg.src) {
+        alert("QR not ready yet");
+        return;
       }
+
+      const a = document.createElement("a");
+      a.href = qrImg.src;
+      a.download = "wifi-gcash-qr.png";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     });
+
 
   </script>
   
