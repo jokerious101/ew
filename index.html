@@ -575,364 +575,26 @@
     const amountSelect = document.getElementById("amountSelect");
     const qrImg = document.getElementById("gcashQR");
 
-    // Fetch QR from backend
-    async function fetchQRPH(amount) {
-      const loader = document.getElementById("qrLoader");
-      qrImg.src = "";
-      loader.style.display = "block";
-
-      try {
-        const res = await fetch(`${BASE_API}/paymongo/qrph`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            amount,
-            description: "WiFi Access"
-          }),
-        });
-
-        const data = await res.json();
-        loader.style.display = "none";
-
-        if (!res.ok) {
-          console.error(data);
-          alert(data.error || "Failed to generate QR");
-          return;
-        }
-
-        // ✅ QRPH FLOW (NORMAL)
-        if (data.qr_image) {
-          qrImg.src = data.qr_image;
-        }
-
-        // ✅ Redirect flow (fallback / future-proof)
-        if (data.redirect_url) {
-          window.location.href = data.redirect_url;
-          return;
-        }
-
-        window.currentVoucherCode = data.voucher_code;
-        window.currentPaymentId = data.payment_id;
-
-        console.log("Voucher:", data.voucher_code);
-        console.log("Payment ID:", data.payment_id);
-
-      } catch (err) {
-        loader.style.display = "none";
-        console.error("QR fetch error:", err);
-        alert("Error fetching QR. Please try again.");
-      }
+    // 🔑 QR session (persisted in localStorage)
+    let qrSessionCode = localStorage.getItem("qrSessionCode");
+console.log('asdf', qrSessionCode)
+    if (!qrSessionCode) {
+      qrSessionCode = crypto.randomUUID();
+      localStorage.setItem("qrSessionCode", qrSessionCode);
+      console.log("🆕 New QR session created:", qrSessionCode);
+    } else {
+      console.log("♻️ Reusing existing QR session:", qrSessionCode);
     }
 
-    // 🔥 Generate QR when amount is changed
-    amountSelect.addEventListener("change", (e) => {
-      const amount = Number(e.target.value);
-      if (!amount) return;
-
-      fetchQRPH(amount);
-    });
-
-    // ✅ Fetch default QR on load (default = first option)
-    window.addEventListener("DOMContentLoaded", () => {
-      const defaultAmount = Number(amountSelect.value);
-      if (defaultAmount) fetchQRPH(defaultAmount);
-    });
-
-    const apMac = getParam("apMac");
-    const clientMac = getParam("clientMac");
-    const gatewayMac = getParam("gatewayMac") || "00-00-00-00-00-00";
-    const ssidName = getParam("ssidName");
-    const radioId = getParam("radioId");
-    const originUrl = getParam("originUrl");
-    const vid = getParam("vid") || "1";
-
-    function copyGCash() {
-      const number = document.getElementById("gcash-number").textContent;
-      navigator.clipboard.writeText(number)
-        .then(() => alert("GCash number copied!"))
-        .catch(() => alert("Unable to copy number."));
-    }
-
-    document.getElementById("refSubmitBtn").addEventListener("click", async function () {
-      const refNumber = document.getElementById("gcashRef").value.trim();
-
-      if (!refNumber) {
-        alert("Please enter your GCash reference number.");
-        return;
-      }
-
-      try {
-        const response = await fetch(`${BASE_API}/voucher/`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ payment_refno: refNumber })
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          alert(result.error || "Failed to submit voucher.");
-          return;
-        }
-
-        if (result.voucher_code) {
-          document.getElementById("voucherCode").value = result.voucher_code;
-          alert("Voucher already approved. Auto-filled.");
-        } else {
-          alert("Voucher submitted for approval.");
-        }
-
-        console.log("Submitted GCash Reference Number:", refNumber);
-
-        // 👉 socket move: tell server this user should now be in their refNumber room
-        socket.emit("voucher:submit", refNumber);
-
-        // optional: remember ref number so reconnect puts them back
-        localStorage.setItem("gcashRef", refNumber);
-
-      } catch (error) {
-        console.error("Submission error:", error);
-        alert("An error occurred while submitting your voucher.");
-      }
-    });
-
-
-    document.getElementById("loginBtn").addEventListener("click", function () {
-      const voucherCode = document.getElementById("voucherCode").value.trim();
-      const statusDiv = document.getElementById("status");
-      statusDiv.classList.remove("success");
-
-      if (!voucherCode) {
-        statusDiv.textContent = "Please enter a voucher code.";
-        return;
-      }
-
-      statusDiv.textContent = "Connecting...";
-
-      const submitData = {
-        authType: 3,
-        voucherCode,
-        clientMac,
-        apMac,
-        gatewayMac,
-        ssidName,
-        radioId,
-        originUrl,
-        vid
-      };
-
-      fetch("/portal/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(submitData)
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.errorCode === 0) {
-          statusDiv.classList.add("success");
-          if (data.result) {
-            statusDiv.textContent = "";
-            window.location.href = data.result;
-          } else {
-            statusDiv.textContent = "Payment Accepted. You may now use the internet.";
-          }
-        } else {
-          statusDiv.textContent = "Authentication failed. Try again.";
-        }
-      })
-      .catch(() => {
-        statusDiv.textContent = "Network error. Please retry.";
-      });
-    });
-
-    document.getElementById("loginToggle").addEventListener("click", function () {
-      document.getElementById("loginModal").style.display = "flex";
-    });
-
-    document.getElementById("modalCloseBtn").addEventListener("click", function () {
-      document.getElementById("loginModal").style.display = "none";
-    });
-
-    document.getElementById("logoutToggle").addEventListener("click", function () {
-      localStorage.removeItem("authToken");
-      localStorage.removeItem("userData");
-      alert("Logged out.");
-      location.reload();
-    });
-
-    function showTab(tab) {
-      document.getElementById("loginTab").style.display = tab === "login" ? "block" : "none";
-      document.getElementById("registerTab").style.display = tab === "register" ? "block" : "none";
-    }
-
-    function toggleAuthButtons() {
-      const token = localStorage.getItem("authToken");
-      const loginBtn = document.getElementById("loginToggle");
-      const logoutBtn = document.getElementById("logoutToggle");
-
-      if (token) {
-        loginBtn.style.display = "none";
-        logoutBtn.style.display = "inline-block";
-      } else {
-        loginBtn.style.display = "inline-block";
-        logoutBtn.style.display = "none";
-      }
-    }
-
-    window.addEventListener("DOMContentLoaded", toggleAuthButtons);
-
-    function submitLogin() {
-      const username = document.getElementById("adminUser").value.trim();
-      const password = document.getElementById("adminPass").value.trim();
-
-      if (!username || !password) {
-        alert("Please enter both username and password.");
-        return;
-      }
-
-      fetch(`${BASE_API}/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.token) {
-          localStorage.setItem("authToken", data.token);
-          localStorage.setItem("userData", JSON.stringify(data.user));
-          alert("Login successful!");
-          document.getElementById("loginModal").style.display = "none";
-          toggleAuthButtons();
-        } else {
-          alert(data.error || "Login failed.");
-        }
-      })
-      .catch(() => {
-        alert("Network error. Please try again.");
-      });
-    }
-
-    function submitUserRegister() {
-      const mobile = document.getElementById("newMobile").value.trim();
-      const user = document.getElementById("newUser").value.trim();
-      const pass = document.getElementById("newPass").value.trim();
-
-      const errorMobile = document.getElementById("errorMobile");
-      const errorUser = document.getElementById("errorUser");
-      const errorPass = document.getElementById("errorPass");
-
-      errorMobile.innerText = "";
-      errorUser.innerText = "";
-      errorPass.innerText = "";
-
-      let hasEmpty = false;
-      if (!mobile) {
-        errorMobile.innerText = "Mobile is required.";
-        hasEmpty = true;
-      }
-      if (!user) {
-        errorUser.innerText = "Username is required.";
-        hasEmpty = true;
-      }
-      if (!pass) {
-        errorPass.innerText = "Password is required.";
-        hasEmpty = true;
-      }
-      if (hasEmpty) return;
-
-      fetch(`${BASE_API}/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mobile, username: user, password: pass })
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.errors) {
-          data.errors.forEach(err => {
-            if (err.path === "mobile") errorMobile.innerText = err.msg;
-            if (err.path === "username") errorUser.innerText = err.msg;
-            if (err.path === "password") errorPass.innerText = err.msg;
-          });
-        } else if (data.error) {
-          errorMobile.innerText = data.error;
-        } else if (data.message) {
-          alert(data.message);
-          showTab("login");
-        } else {
-          alert("Unexpected response. Please try again.");
-        }
-      })
-      .catch(() => {
-        alert("Network error during registration.");
-      });
-    }
-
-    // document.getElementById('openGcashBtn').addEventListener('click', () => {
-    //   copyGCash();
-    //   const gcashUrl = "gcash://com.mynt.gcash/app";
-    //   const fallbackUrl = "https://play.google.com/store/apps/details?id=com.globe.gcash.android"; 
-    //   window.location.href = gcashUrl;
-    //   setTimeout(() => {
-    //     window.location.href = fallbackUrl;
-    //   }, 2000); // 2 sec fallback
-    // });
-
-    document.getElementById('openGcashBtn').addEventListener('click', () => {
-      const gcashNumber = "09213540305"; // your gcash number
-      const amount = 100; // optional
-      //const gcashUrl = "gcash://com.mynt.gcash/app";
-      const gcashUrl = `gcash://com.mynt.gcash/app?phone=${gcashNumber}&amount=${amount}`;
-      //const fallbackUrl = `https://play.google.com/store/apps/details?id=com.globe.gcash.android`; 
-
-      window.location.href = gcashUrl;
-      // setTimeout(() => {
-      //   window.location.href = fallbackUrl;
-      // }, 2000); // 2 sec fallback
-    });
-
-    // document.getElementById("openGcash").addEventListener("click", () => {
-    //   const gcashNumber = "09171234567"; // your gcash number
-    //   const amount = 100; // optional
-    //   const gcashLink = `gcash://pay?phone=${gcashNumber}&amount=${amount}`;
-
-    //   // Try to open GCash app
-    //   window.location.href = gcashLink;
-
-    //   // Fallback: Show QR code if GCash app doesn’t open
-    //   setTimeout(() => {
-    //     alert("If GCash app didn’t open, please scan the QR code manually.");
-    //     window.location.href = "/path-to-your-qr.png";
-    //   }, 2000);
-    // });
-
-
-    const logoutBtn = document.getElementById("logoutBtn");
-    if (logoutBtn) {
-      logoutBtn.addEventListener("click", () => {
-        localStorage.removeItem("authToken");
-        localStorage.removeItem("userData");
-        alert("Logged out.");
-        location.reload();
-      });
-    }
-
-    // const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-
+    // ⚡ Socket.IO connection
     const socket = io(isLocal ? "http://localhost:5000" : "https://wifi.learningbooth.site", {
-      transports: ["websocket"], // avoids long-polling issues
+      transports: ["websocket"],
     });
 
     socket.on("connect", () => {
       console.log("✅ Connected to socket server:", socket.id);
-
-      const savedRef = localStorage.getItem("gcashRef");
-      if (savedRef) {
-        socket.emit("voucher:submit", savedRef); // rejoin their room
-      } else {
-        socket.emit("voucher:submit", "norefcode"); // default room
-      }
+      // Join the room for this QR session
+      socket.emit("qr:join", qrSessionCode);
     });
 
     socket.on("voucher:update", (data) => {
@@ -953,53 +615,155 @@
           } else {
             clearInterval(interval);
             statusEl.textContent = "Connecting now...";
-            const btn = document.getElementById("loginBtn");
-            if (btn) btn.click();
+            document.getElementById("loginBtn").click();
           }
         }, 1000);
 
         alert("Your voucher has been approved!");
       }
 
-      // 🚫 Handle rejected
       if (data.type === "rejected") {
         const statusEl = document.getElementById("status");
         statusEl.classList.remove("success");
-        statusEl.classList.add("error");
-        statusEl.textContent = "❌ Voucher was rejected. Please try again or contact support.";
+        statusEl.textContent = "❌ Voucher was rejected. Please try again.";
         alert("Sorry, your voucher has been rejected.");
       }
     });
-    // 🔑 when user enters a reference code
-    function submitRefCode() {
-      const refCode = document.getElementById("refcodeInput").value.trim();
-      if (refCode) {
-        socket.emit("voucher:submit", refCode); // move user to refCode room
-        console.log("✅ Ref code submitted:", refCode);
+
+    // 🔥 Fetch QR from backend with the frontend-generated session code
+    async function fetchQRPH(amount) {
+      const loader = document.getElementById("qrLoader");
+      qrImg.src = "";
+      loader.style.display = "block";
+
+      try {
+        const res = await fetch(`${BASE_API}/paymongo/qrph`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount,
+            description: "WiFi Access",
+            qr_code: qrSessionCode // 🚀 include the frontend code
+          }),
+        });
+
+        const data = await res.json();
+        loader.style.display = "none";
+
+        if (!res.ok) {
+          console.error(data);
+          alert(data.error || "Failed to generate QR");
+          return;
+        }
+
+        if (data.qr_image) qrImg.src = data.qr_image;
+        window.currentPaymentId = data.payment_id;
+        console.log("Payment ID:", data.payment_id);
+
+      } catch (err) {
+        loader.style.display = "none";
+        console.error("QR fetch error:", err);
+        alert("Error fetching QR. Please try again.");
       }
     }
 
-    // document.getElementById("downloadQRBtn").addEventListener("click", async () => {
-    //   const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-    //   const BASE_URL = isLocal
-    //     ? "http://localhost:5000/"
-    //     : "https://wifi.learningbooth.site/";
+    // Generate QR on amount change
+    amountSelect.addEventListener("change", (e) => {
+      const amount = Number(e.target.value);
+      if (!amount) return;
+      fetchQRPH(amount);
+    });
 
-    //   try {
-    //     // Quickest reliable approach: open backend proxy in new tab
-    //     // The backend sends Content-Disposition: attachment, forcing download
-    //     window.open(`${BASE_URL}proxyQR/`, "_blank");
-    //   } catch (err) {
-    //     console.error("QR download failed:", err);
-    //     alert("Unable to download QR. Please try again.");
-    //   }
-    // });
+    // Generate QR for default amount on load
+    window.addEventListener("DOMContentLoaded", () => {
+      const defaultAmount = Number(amountSelect.value);
+      if (defaultAmount) fetchQRPH(defaultAmount);
+    });
 
-    document.getElementById("downloadQRBtn").addEventListener("click", () => {
-      if (!qrImg.src) {
-        alert("QR not ready yet");
+    // Submit GCash reference number
+    document.getElementById("refSubmitBtn").addEventListener("click", async () => {
+      const refNumber = document.getElementById("gcashRef").value.trim();
+      if (!refNumber) return alert("Please enter your GCash reference number.");
+
+      try {
+        const response = await fetch(`${BASE_API}/voucher/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payment_refno: refNumber, qr_code: qrSessionCode })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          alert(result.error || "Failed to submit voucher.");
+          return;
+        }
+
+        if (result.voucher_code) {
+          document.getElementById("voucherCode").value = result.voucher_code;
+          alert("Voucher already approved. Auto-filled.");
+        } else {
+          alert("Voucher submitted for approval.");
+        }
+
+        // Move this socket to the same room (frontend QR code)
+        //socket.emit("voucher:submit", qrSessionCode);
+        localStorage.setItem("gcashRef", refNumber);
+
+      } catch (err) {
+        console.error(err);
+        alert("Error submitting voucher.");
+      }
+    });
+
+    // Login/connect button
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const voucherCode = document.getElementById("voucherCode").value.trim();
+      const statusDiv = document.getElementById("status");
+      statusDiv.classList.remove("success");
+
+      if (!voucherCode) {
+        statusDiv.textContent = "Please enter a voucher code.";
         return;
       }
+
+      statusDiv.textContent = "Connecting...";
+
+      const submitData = {
+        authType: 3,
+        voucherCode,
+        clientMac: getParam("clientMac"),
+        apMac: getParam("apMac"),
+        gatewayMac: getParam("gatewayMac") || "00-00-00-00-00-00",
+        ssidName: getParam("ssidName"),
+        radioId: getParam("radioId"),
+        originUrl: getParam("originUrl"),
+        vid: getParam("vid") || "1"
+      };
+
+      fetch("/portal/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(submitData)
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.errorCode === 0) {
+          statusDiv.classList.add("success");
+          if (data.result) window.location.href = data.result;
+          else statusDiv.textContent = "Payment Accepted. You may now use the internet.";
+        } else {
+          statusDiv.textContent = "Authentication failed. Try again.";
+        }
+      })
+      .catch(() => {
+        statusDiv.textContent = "Network error. Please retry.";
+      });
+    });
+
+    // Download QR button
+    document.getElementById("downloadQRBtn").addEventListener("click", () => {
+      if (!qrImg.src) return alert("QR not ready yet");
 
       const a = document.createElement("a");
       a.href = qrImg.src;
@@ -1009,8 +773,16 @@
       document.body.removeChild(a);
     });
 
+    // Open GCash button
+    document.getElementById('openGcashBtn').addEventListener('click', () => {
+      const gcashNumber = "09213540305"; 
+      const amount = Number(amountSelect.value);
+      const gcashUrl = `gcash://com.mynt.gcash/app?phone=${gcashNumber}&amount=${amount}`;
+      window.location.href = gcashUrl;
+    });
 
   </script>
+
   
 </body>
 </html>
