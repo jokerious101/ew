@@ -586,49 +586,61 @@ console.log('asdf', qrSessionCode)
       console.log("♻️ Reusing existing QR session:", qrSessionCode);
     }
 
-    // ⚡ Socket.IO connection
-    const socket = io(isLocal ? "http://localhost:5000" : "https://wifi.learningbooth.site", {
-      transports: ["websocket"],
-    });
+// ⚡ Socket.IO connection
+const socket = io(isLocal ? "http://localhost:5000" : "https://wifi.learningbooth.site", {
+  transports: ["websocket"],
+});
 
-    socket.on("connect", () => {
-      console.log("✅ Connected to socket server:", socket.id);
-      // Join the room for this QR session
-      socket.emit("qr:join", qrSessionCode);
-    });
+function joinQrRoom() {
+  socket.emit("qr:join", qrSessionCode);
+}
 
-    socket.on("voucher:update", (data) => {
-      console.log("Voucher update received:", data);
+socket.on("connect", () => {
+  console.log("✅ Connected to socket server:", socket.id);
+  joinQrRoom(); // join room on connect
+});
 
-      if (data.type === "approved" && data.voucher_code) {
-        document.getElementById("voucherCode").value = data.voucher_code;
-        const statusEl = document.getElementById("status");
-        statusEl.classList.add("success");
+// 🟢 Rejoin if tab becomes visible
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    if (!socket.connected) socket.connect();
+    else joinQrRoom(); // rejoin QR session to receive queued events
+  }
+});
 
-        let countdown = 5;
+socket.on("voucher:update", (data) => {
+  console.log("Voucher update received:", data);
+
+  if (data.type === "approved" && data.voucher_code) {
+    document.getElementById("voucherCode").value = data.voucher_code;
+    document.getElementById("gcashRef").value    = data.data.payment_refno;
+    const statusEl = document.getElementById("status");
+    statusEl.classList.add("success");
+
+    let countdown = 5;
+    statusEl.textContent = `Voucher approved! Connecting in ${countdown} seconds...`;
+
+    const interval = setInterval(() => {
+      countdown--;
+      if (countdown > 0) {
         statusEl.textContent = `Voucher approved! Connecting in ${countdown} seconds...`;
-
-        const interval = setInterval(() => {
-          countdown--;
-          if (countdown > 0) {
-            statusEl.textContent = `Voucher approved! Connecting in ${countdown} seconds...`;
-          } else {
-            clearInterval(interval);
-            statusEl.textContent = "Connecting now...";
-            document.getElementById("loginBtn").click();
-          }
-        }, 1000);
-
-        alert("Your voucher has been approved!");
+      } else {
+        clearInterval(interval);
+        statusEl.textContent = "Connecting now...";
+        document.getElementById("loginBtn").click();
       }
+    }, 1000);
 
-      if (data.type === "rejected") {
-        const statusEl = document.getElementById("status");
-        statusEl.classList.remove("success");
-        statusEl.textContent = "❌ Voucher was rejected. Please try again.";
-        alert("Sorry, your voucher has been rejected.");
-      }
-    });
+    alert("Your voucher has been approved!");
+  }
+
+  if (data.type === "rejected") {
+    const statusEl = document.getElementById("status");
+    statusEl.classList.remove("success");
+    statusEl.textContent = "❌ Voucher was rejected. Please try again.";
+    alert("Sorry, your voucher has been rejected.");
+  }
+});
 
     // 🔥 Fetch QR from backend with the frontend-generated session code
     async function fetchQRPH(amount) {
@@ -693,7 +705,7 @@ console.log('asdf', qrSessionCode)
         });
 
         const result = await response.json();
-
+console.log('xx', response)
         if (!response.ok) {
           alert(result.error || "Failed to submit voucher.");
           return;
@@ -703,7 +715,7 @@ console.log('asdf', qrSessionCode)
           document.getElementById("voucherCode").value = result.voucher_code;
           alert("Voucher already approved. Auto-filled.");
         } else {
-          alert("Voucher submitted for approval.");
+          alert(result.error);
         }
 
         // Move this socket to the same room (frontend QR code)
