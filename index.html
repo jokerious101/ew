@@ -589,6 +589,7 @@ socket.on("voucher:update", (data) => {
       const loader = document.getElementById("qrLoader");
       qrImg.src = "";
       loader.style.display = "block";
+      qrImg.style.display = "none"; // hide initially
 
       try {
         const res = await fetch(`${BASE_API}/paymongo/qrph`, {
@@ -600,7 +601,7 @@ socket.on("voucher:update", (data) => {
             qr_code: qrSessionCode // 🚀 include the frontend code
           }),
         });
-
+        
         const data = await res.json();
 
         console.log('qr', data);
@@ -616,7 +617,7 @@ socket.on("voucher:update", (data) => {
         window.currentPaymentId = data.payment_id;
         uvc = data.voucher_code;
         console.log("Payment ID:", data.payment_id);
-
+        qrImg.style.display = "block"; // hide initially
       } catch (err) {
         loader.style.display = "none";
         console.error("QR fetch error:", err);
